@@ -1,76 +1,42 @@
-# Accor Executive Lounge Highlighter — Architecture Documentation
+# Accor Executive Lounge Highlighter — Wiki
 
-Welcome to the architecture wiki for the **Accor Executive Lounge Highlighter**, a Chrome extension (Manifest V3) that visually highlights hotels with Executive Lounges on Accor's booking platform.
+A Chrome extension (Manifest V3) that enhances the Accor hotel booking website with Executive Lounge highlighting, breakfast badges, tax-inclusive pricing, loyalty tier detection, and a comprehensive rate comparison panel.
 
-## Table of Contents
+## Wiki Pages
 
-- [[Architecture Overview]]
-- [[Content Script Deep Dive]]
-- [[Data Pipeline & Monthly Update Workflow]]
-- [[API Integration & Hotel ID Resolution]]
+| Page | Description |
+|------|-------------|
+| **[Architecture Overview](Architecture-Overview)** | System context diagram, two-script architecture, manifest configuration, inter-script communication, feature map, initialization flow |
+| **[Content Script Deep Dive](Content-Script-Deep-Dive)** | Function-by-function analysis of content.js — card highlighting, price parsing, rate panels, upgrade eligibility, MutationObserver, SPA routing |
+| **[Page Bridge Deep Dive](Page-Bridge-Deep-Dive)** | MAIN world bridge — loyalty tier detection across 6 sources, Apollo cache extraction, Vue/Nuxt introspection, retry logic, diagnostics |
+| **[Data Pipeline & Monthly Update Workflow](Data-Pipeline-&-Monthly-Update-Workflow)** | Monthly extraction process, bookmarklet architecture, API key capture, data file formats, name matching algorithm |
+| **[API Integration & Hotel ID Resolution](API-Integration-&-Hotel-ID-Resolution)** | Accor Catalog API reference, hotel ID resolution pipeline, normalization, known mismatch patterns, Apollo cache structure |
 
----
-
-## Quick Summary
-
-| Aspect | Details |
-|--------|---------|
-| **Type** | Chrome Extension (Manifest V3) |
-| **Language** | JavaScript (100%) |
-| **Target Site** | `all.accor.com/booking/*` |
-| **Core Function** | Highlight hotel cards that have an Executive Lounge |
-| **Hotel Coverage** | ~309 hotels across all continents |
-| **Data Source** | Accor's official lounge page + Catalog API enrichment |
-| **Update Cadence** | Monthly (1st of each month) |
-
-## High-Level Architecture
-
-```mermaid
-graph TB
-    subgraph "Chrome Extension"
-        M[manifest.json<br/>Manifest V3 Config] -->|injects| CS[content.js<br/>Content Script]
-    end
-    
-    subgraph "Accor Booking Page"
-        DOM[Hotel Search Results<br/>div.result-list-item] 
-        CS -->|queries| DOM
-        CS -->|observes mutations| DOM
-        CS -->|adds border + badge| DOM
-    end
-    
-    subgraph "Data Pipeline (Monthly)"
-        SRC[Accor Lounge Page<br/>HTML Table] -->|Bookmarklet extracts| JSON[data/lounge/YYYY-MM.json<br/>Enriched Hotel Data]
-        API[Accor Catalog API<br/>api.accor.com] -->|enriches with IDs| JSON
-        JSON -->|IDs copied to| CS
-    end
-    
-    style CS fill:#e63946,color:#fff
-    style DOM fill:#457b9d,color:#fff
-    style JSON fill:#2a9d8f,color:#fff
-```
-
-## Repository Structure
+## Quick Reference
 
 ```
-Accor-Executive-Lounge/
-├── manifest.json              # Chrome extension manifest (v3)
-├── content.js                 # Content script — core extension logic
-├── MONTHLY_UPDATE_GUIDE.md    # Operational guide with bookmarklet code
-└── data/
-    └── lounge/
-        └── 2026-02.json       # Monthly lounge hotel snapshots
+Extension v2.3 | Manifest V3 | Zero build tools
+309 lounge hotels | 3,759 breakfast hotels | 6 loyalty tiers
+2 scripts | 4 custom events | 1 MutationObserver
 ```
 
-## How It Works (30-Second Version)
+### Key Files
 
-1. User searches for hotels on `all.accor.com/booking/*`
-2. Chrome injects `content.js` at `document_idle`
-3. The script holds a hardcoded `Set` of ~309 hotel IDs known to have Executive Lounges
-4. It scans all `div.result-list-item[data-hotel-id]` elements on the page
-5. Any card whose `data-hotel-id` is in the Set gets a **red border** and an **"Executive Lounge ✓"** badge
-6. A `MutationObserver` watches for dynamically loaded cards (infinite scroll, filters)
-7. A URL-polling loop detects SPA route changes and reinitializes on new searches
+| File | Lines | World | Role |
+|------|-------|-------|------|
+| `manifest.json` | 23 | — | Extension configuration |
+| `content.js` | 2,315 | ISOLATED | All DOM manipulation and UI |
+| `page-bridge.js` | 571 | MAIN | Vue/Apollo/Nuxt data access |
 
----
+### Features at a Glance
 
-> 📖 **Continue reading:** [[Architecture Overview]] for the full component breakdown with diagrams.
+| Feature | Search Page | Detail Page |
+|---------|:-----------:|:-----------:|
+| Executive Lounge badge | Red border + badge | Header badge |
+| Free Breakfast badge | Green badge | Header badge |
+| Tax-inclusive prices | Per-card totals | Per-room totals |
+| Lounge Only filter | Toggle button | — |
+| Show All Rates | — | Rate grid panel |
+| Loyalty tier badge | In toggle bar | In header badges |
+| Benefits box | General tier info | Hotel-specific |
+| Upgrade eligibility | — | Purple indicators |
